@@ -1,46 +1,61 @@
-# GTAV Runtime Dump
+# GTAV Runtime Diagnostic
 
-Objective-C runtime probe for a sideloaded iOS build of the GTA V port.
+This repository contains two diagnostic build targets. The Menyoo-slot replacement is
+the intended route for the supplied IPA because the app already includes a ScriptHookV
+plugin loader for \`.shv.dylib\` plugins.
 
-## What it does
+## 1. Menyoo-slot replacement (intended route)
 
-When the dynamic library is loaded into the app process, it waits briefly and writes
-`Documents/GTAV-runtime-map.txt`.
+Source: \`GTAVRuntimeDump_MenyooReplacement.m\`
 
-The report records the process, bundle identifier, executable, device and iOS version;
-runtime classes named with the `MP`, `MPL` or `Macport` prefixes; class image, superclass
-and instance size; direct ivars and offsets; properties; protocols; instance/class
-methods; method type encodings; and implementation image/offset when `dladdr` resolves it.
+Workflow: **Build GTAV Menyoo diagnostic replacement**
 
-It retries for up to approximately 32 seconds to allow application classes to appear.
+Artifact: \`GTAV-Menyoo-diagnostic-replacement-arm64\`
 
-## Build
+The workflow builds an arm64 iOS dynamic library named \`Menyoo.shv.dylib\`. Its
+Objective-C constructor waits for the launcher classes and writes
+\`Documents/GTAV-runtime-map.txt\`. It exports a no-op \`DllMain\` for the plugin loader.
 
-The GitHub Actions workflow **Build GTAV Runtime Dump (iOS arm64)** compiles
-`GTAVRuntimeDump.m` for physical iPhone/iPad devices using the iPhoneOS SDK.
-Open the repository's **Actions** tab, select the latest run, then download the
-`GTAVRuntimeDump-iOS-arm64` artifact after a successful build.
+The original IPA supplied for this work contains:
+- \`Payload/GTAV.app/Frameworks/Menyoo.shv.dylib\`
+- \`Payload/GTAV.app/Frameworks/ScriptHookV.dylib\`
+- ScriptHookV strings for \`.shv.dylib\`, \`Menyoo.shv.dylib\`, \`DllMain\`, \`dlopen\` and \`dlsym\`
+- An exported \`_DllMain\` entry point in the original Menyoo plugin
 
-## Important: building is not installing
+This supports using the existing plugin slot rather than adding a new \`LC_LOAD_DYLIB\`
+command. It is still a diagnostic build, not a full Menyoo replacement.
 
-The workflow only compiles the library. It does not inject, sign or install it into GTA V.
+### Installation trade-off
 
-For iOS to load it, the library must be placed inside the app bundle and loaded through a
-valid Mach-O load command or another verified loader. The app's run paths must resolve
-`@rpath/GTAVRuntimeDump.dylib`, and the app plus embedded library must be signed
-consistently.
+Replacing \`Payload/GTAV.app/Frameworks/Menyoo.shv.dylib\` disables the Menyoo trainer
+while this diagnostic library is installed. Keep the original plugin as a backup.
+Replace only that file; do not replace \`GTA5\`, \`ScriptHookV.dylib\` or
+\`libgtacompat.dylib\`. Re-sign the modified app and embedded code using the normal
+sideloading process.
 
-Do not replace `Menyoo.shv.dylib` with this diagnostic library: ABI compatibility has
-not been established. Do not modify the production IPA or re-sign it until the actual
-executable, current load commands, run paths and signing process have been inspected.
+Do not install until the GitHub Actions run is **completed successfully** and the
+artifact contains the dylib. A queued or failed run has no usable binary.
 
-## Collect the report
+## 2. Standalone runtime probe (alternative route)
 
-After a correctly integrated and re-signed build is launched, export
-`GTAV-runtime-map.txt` from the app's Documents directory and attach it for analysis.
+Source: \`GTAVRuntimeDump.m\`
 
-## Scope and limitations
+Workflow: **Build GTAV Runtime Dump (iOS arm64)**
 
-This is diagnostic only. It does not change launcher settings, add an "Automático" preset,
-hook `MPLSetting`, or alter thermal/FPS behavior. It describes classes present in the
-running process; it does not prove that any future hook or launcher modification is safe.
+Artifact: \`GTAVRuntimeDump-iOS-arm64\`
+
+This produces \`GTAVRuntimeDump.dylib\` with install name
+\`@rpath/GTAVRuntimeDump.dylib\`. This is not a Menyoo plugin and must not replace
+\`Menyoo.shv.dylib\`. It requires a separate, verified load method.
+
+## Report contents
+
+The runtime report records:
+- Process, bundle identifier, executable, device and iOS version.
+- \`MPLauncherViewController\`, \`MPLTile\`, \`MPLSetting\`, plus fallback \`MP*\`/\`*Macport*\` classes.
+- Superclasses, instance sizes, ivars and offsets, properties, protocols.
+- Instance/class methods, Objective-C type encodings, and implementation image/offsets.
+- The important launcher selectors used by the next analysis stage.
+
+The probe does not add an "Automático" preset, patch launcher behavior, or change the
+thermal/FPS controller. The runtime map is required before designing those changes.
