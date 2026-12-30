@@ -1,0 +1,40 @@
+name: Runner smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/runner-smoke-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-control:
+    name: Ubuntu runner control
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report runner startup
+        run: |
+          echo "RUNNER_SMOKE_TEST=ubuntu"
+          date -u
+          uname -a
+          echo "Ubuntu runner started successfully."
+
+  macos-check:
+    name: macOS 15 runner check
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Verify macOS runner and Apple toolchain
+        run: |
+          set -euo pipefail
+          echo "RUNNER_SMOKE_TEST=macos-15"
+          date -u
+          uname -a
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          echo "macOS runner and iOS SDK are available."
