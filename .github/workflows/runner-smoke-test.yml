@@ -38,3 +38,19 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           echo "macOS runner and iOS SDK are available."
+
+  macos-intel-check:
+    name: macOS 15 Intel runner check
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - name: Verify Intel macOS runner and Apple toolchain
+        run: |
+          set -euo pipefail
+          echo "RUNNER_SMOKE_TEST=macos-15-intel"
+          date -u
+          uname -a
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          echo "macOS Intel runner and iOS SDK are available."
