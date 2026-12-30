@@ -1,0 +1,69 @@
+name: Build GTAV Menyoo diagnostic replacement
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "GTAVRuntimeDump_MenyooReplacement.m"
+      - ".github/workflows/build-gtav-menyoo-replacement.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile Menyoo-slot dylib (iOS arm64)
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Verify Apple toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          test -f GTAVRuntimeDump_MenyooReplacement.m
+
+      - name: Compile ScriptHookV plugin replacement
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos clang \
+            -target arm64-apple-ios15.0 \
+            -isysroot "$SDKROOT" \
+            -miphoneos-version-min=15.0 \
+            -fobjc-arc \
+            -fmodules \
+            -fblocks \
+            -dynamiclib \
+            -Wl,-install_name,@rpath/Menyoo.shv.dylib \
+            -framework Foundation \
+            -framework UIKit \
+            -lobjc \
+            GTAVRuntimeDump_MenyooReplacement.m \
+            -o dist/Menyoo.shv.dylib
+
+      - name: Validate architecture, install name and entry point
+        shell: bash
+        run: |
+          set -euo pipefail
+          file dist/Menyoo.shv.dylib
+          lipo -info dist/Menyoo.shv.dylib
+          otool -D dist/Menyoo.shv.dylib
+          otool -L dist/Menyoo.shv.dylib
+          otool -l dist/Menyoo.shv.dylib | grep -A5 LC_BUILD_VERSION
+          nm -g dist/Menyoo.shv.dylib | grep -E '[[:space:]]_DllMain$'
+          shasum -a 256 dist/Menyoo.shv.dylib | tee dist/SHA256SUMS.txt
+
+      - name: Upload replacement dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTAV-Menyoo-diagnostic-replacement-arm64
+          path: |
+            dist/Menyoo.shv.dylib
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
