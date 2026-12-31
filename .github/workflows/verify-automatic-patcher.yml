@@ -1,11 +1,13 @@
-name: Verify GTA V Automatic profile patcher
+name: Verify GTA V profile patchers
 
 on:
   push:
     branches: [main]
     paths:
       - "tools/patch_gtav_automatic.py"
+      - "tools/patch_gtav_high_quality.py"
       - "README-Automatic-Profile.md"
+      - "README-High-Quality-Profile.md"
       - ".github/workflows/verify-automatic-patcher.yml"
   workflow_dispatch:
 
@@ -22,7 +24,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check syntax and command-line interface
+      - name: Check syntax and command-line interfaces
         run: |
           python -m py_compile tools/patch_gtav_automatic.py
+          python -m py_compile tools/patch_gtav_high_quality.py
           python tools/patch_gtav_automatic.py --help
+          python tools/patch_gtav_high_quality.py --help
