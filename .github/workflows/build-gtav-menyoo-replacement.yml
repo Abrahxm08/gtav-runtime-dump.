@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "GTAVRuntimeDump_MenyooReplacement.m"
-      - ".github/workflows/build-gtav-menyoo-replacement.yml"
   workflow_dispatch:
 
 permissions:
@@ -14,13 +13,18 @@ permissions:
 jobs:
   build:
     name: Compile Menyoo-slot dylib (iOS arm64)
-    runs-on: macos-15
+    runs-on: macos-15-intel
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
       - name: Verify Apple toolchain
+        shell: bash
         run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           test -f GTAVRuntimeDump_MenyooReplacement.m
@@ -46,12 +50,12 @@ jobs:
             GTAVRuntimeDump_MenyooReplacement.m \
             -o dist/Menyoo.shv.dylib
 
-      - name: Validate architecture, install name and entry point
+      - name: Validate architecture, platform, install name and entry point
         shell: bash
         run: |
           set -euo pipefail
           file dist/Menyoo.shv.dylib
-          lipo -info dist/Menyoo.shv.dylib
+          lipo -verify_arch arm64 dist/Menyoo.shv.dylib
           otool -D dist/Menyoo.shv.dylib
           otool -L dist/Menyoo.shv.dylib
           otool -l dist/Menyoo.shv.dylib | grep -A5 LC_BUILD_VERSION
