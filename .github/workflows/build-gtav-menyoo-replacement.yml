@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "GTAVRuntimeDump_MenyooReplacement.m"
+      - ".github/workflows/build-gtav-menyoo-replacement.yml"
   workflow_dispatch:
 
 permissions:
