@@ -172,7 +172,7 @@ static void MPDumpRuntime(BOOL allTargetsFound) {
         bundle.bundleIdentifier ?: @"?",
         bundle.executablePath ?: @"?",
         UIDevice.currentDevice.model ?: @"?",
-        UIDevice.currentDevice.systemVersion ?: "?",
+        UIDevice.currentDevice.systemVersion ?: @"?",
         allTargetsFound];
 
     for (NSString *name in classNames) {
