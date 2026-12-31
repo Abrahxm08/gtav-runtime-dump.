@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           file dist/Menyoo.shv.dylib
-          lipo -verify_arch arm64 dist/Menyoo.shv.dylib
+          lipo dist/Menyoo.shv.dylib -verify_arch arm64
           otool -D dist/Menyoo.shv.dylib
           otool -L dist/Menyoo.shv.dylib
           otool -l dist/Menyoo.shv.dylib | grep -A5 LC_BUILD_VERSION
